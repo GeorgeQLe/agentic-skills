@@ -100,7 +100,7 @@ check_skill() {
 
   local headings=" "
   if [[ -f "$changelog" ]]; then
-    while IFS= read -r heading_version; do
+    while IFS= read -r heading_version || [[ -n "$heading_version" ]]; do
       [[ -n "$heading_version" ]] || continue
       headings+="$heading_version "
       [[ "$heading_version" == "$current_version" ]] && continue
