@@ -6,6 +6,8 @@
 
 The strict JSON report matched byte for byte across 415 skills. A six-skill fixture reported the same nine violations in both versions. The full audit took 198.82 seconds before and 4.28 seconds after on a shared host.
 
+The companion version check reads frontmatter in Bash. Its three output modes matched the original across 365 files and a fixture with missing versions.
+
 > Project: Agentic Skills
 > Current phase: 2
 
