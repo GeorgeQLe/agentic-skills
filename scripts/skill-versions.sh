@@ -24,20 +24,18 @@ for skill_file in "${SKILL_FILES[@]}"; do
   key="${rel%/SKILL.md}"
   TOTAL=$((TOTAL + 1))
 
-  version=$(awk '
-    /^---$/ {
-      frontmatter += 1
-      if (frontmatter == 2) {
-        exit
-      }
-      next
-    }
-    frontmatter == 1 && /^version:[[:space:]]*/ {
-      sub(/^version:[[:space:]]*/, "")
-      print
-      exit
-    }
-  ' "$skill_file")
+  # Read just the frontmatter without starting an awk process for each skill.
+  version=""
+  in_frontmatter=false
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "---" ]]; then
+      if $in_frontmatter; then break; fi
+      in_frontmatter=true
+    elif $in_frontmatter && [[ "$line" =~ ^version:[[:space:]]*(.*)$ ]]; then
+      version="${BASH_REMATCH[1]}"
+      break
+    fi
+  done < "$skill_file"
 
   if [[ -n "$version" ]]; then
     VERSIONS["$key"]="$version"
