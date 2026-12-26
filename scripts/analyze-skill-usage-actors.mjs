@@ -173,13 +173,13 @@ function assistantSkillRecommendations(text) {
   return found;
 }
 
-async function readJsonl(path, onRecord) {
+async function readJsonl(path, onRecord, recordMarker) {
   let lines = 0;
   let parsed = 0;
   const rl = createInterface({ input: createReadStream(path), crlfDelay: Infinity });
   for await (const line of rl) {
     lines += 1;
-    if (!line.trim()) continue;
+    if (!line.trim() || (recordMarker && !recordMarker.test(line))) continue;
     try {
       parsed += 1;
       onRecord(JSON.parse(line), path);
@@ -219,8 +219,29 @@ const result = {
     date_range: { first: null, last: null },
     examples: [],
   },
-  coverage: {},
+  coverage: {
+    unavailable_rich_session_files: { claude: 0, codex: 0 },
+  },
 };
+
+// Relevant records contain at least one of these quoted values. Unicode escapes
+// can encode the values too, so let JSON.parse handle any escaped candidate.
+const richSessionMarkers = {
+  claude: /"assistant"|\\u/,
+  codex: /"(?:session_meta|assistant|function_call)"|\\u/,
+};
+
+async function readRichSession(path, source, onRecord) {
+  try {
+    await readJsonl(path, onRecord, richSessionMarkers[source]);
+  } catch (error) {
+    // A path can disappear between discovery and open, including links to offline drives.
+    if (error.syscall !== 'open' || !['ENOENT', 'EACCES', 'EPERM'].includes(error.code)) {
+      throw error;
+    }
+    result.coverage.unavailable_rich_session_files[source] += 1;
+  }
+}
 
 const userBySkill = new Map();
 const userBySourceSkill = new Map();
@@ -290,7 +311,7 @@ const codexSessionFiles = walk(join(home, '.codex/sessions'), (path) => path.end
 result.agent.rich_session_files.codex = codexSessionFiles.length;
 for (const file of codexSessionFiles) {
   let currentSessionId = null;
-  await readJsonl(file, (record) => {
+  await readRichSession(file, 'codex', (record) => {
     const timestamp = record.timestamp;
     if (!withinCutoff(timestamp)) return;
     const payload = record.payload || {};
@@ -329,7 +350,7 @@ for (const file of codexSessionFiles) {
 const claudeProjectFiles = walk(join(home, '.claude/projects'), (path) => path.endsWith('.jsonl'));
 result.agent.rich_session_files.claude = claudeProjectFiles.length;
 for (const file of claudeProjectFiles) {
-  await readJsonl(file, (record) => {
+  await readRichSession(file, 'claude', (record) => {
     const timestamp = record.timestamp;
     if (!withinCutoff(timestamp)) return;
     const sessionId = record.sessionId || null;
