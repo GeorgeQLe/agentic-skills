@@ -10,9 +10,17 @@ import {
   gitFiles,
   listPacks,
   parseSkill,
+  prefetchIndex,
   readJson as readCatalogJson,
   readTextFromIndex
 } from "./catalog/index.mjs";
+
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
+  console.error("Usage: node scripts/generate-skills-catalog-export.mjs [--check]");
+  process.exit(2);
+}
+const checkOnly = args.length === 1;
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const exportRoot = path.join(repoRoot, "exports", "skills-catalog", "v1");
@@ -65,8 +73,17 @@ function withExportMetadata(fileName, sourceFingerprint, sourcePaths, payload) {
 }
 
 function writeJson(fileName, value) {
+  const file = path.join(exportRoot, fileName);
+  const contents = JSON.stringify(value, null, 2) + "\n";
+  if (checkOnly) {
+    if (!existsSync(file) || readFileSync(file, "utf8") !== contents) {
+      console.error("Stale export: " + path.relative(repoRoot, file));
+      process.exitCode = 1;
+    }
+    return;
+  }
   mkdirSync(exportRoot, { recursive: true });
-  writeFileSync(path.join(exportRoot, fileName), `${JSON.stringify(value, null, 2)}\n`);
+  writeFileSync(file, contents);
   console.log(`Wrote ${path.relative(repoRoot, path.join(exportRoot, fileName))}`);
 }
 
@@ -167,7 +184,10 @@ function packageManifestSummary(manifest, packageJson) {
 }
 
 function buildProof(files, sourceFingerprint, sourcePaths) {
-  const remoteUrl = git(["remote", "get-url", "origin"], null);
+  // Preserve the checkout that produced the recorded source commit.
+  const existing = readExistingExport("proof.json");
+  const origin = existing?.source_fingerprint === sourceFingerprint ? existing.repository : null;
+  const remoteUrl = origin ? origin.remote_url : git(["remote", "get-url", "origin"], null);
   const repositoryUrl = normalizeRepoUrl(remoteUrl);
   const proofArtifacts = [
     { id: "catalog-export", title: "Skills catalog export", path: "exports/skills-catalog/v1/catalog.json", kind: "export" },
@@ -208,7 +228,7 @@ function buildProof(files, sourceFingerprint, sourcePaths) {
     repository: {
       remote_url: remoteUrl,
       url: repositoryUrl,
-      branch: git(["branch", "--show-current"], null),
+      branch: origin ? origin.branch : git(["branch", "--show-current"], null),
       ref_policy: "Consumers should pin SKILLS_REPO_REF to a tag or commit SHA for releases and deployments."
     },
     proof_artifacts: proofArtifacts.map((artifact) => ({
@@ -239,6 +259,9 @@ function main() {
     manifestRelativePath,
     packageJsonRelativePath
   ].sort();
+
+  // One `git cat-file --batch` for every source instead of one spawn per skill.
+  prefetchIndex(repoRoot, sourcePaths);
 
   const skills = skillPaths
     .map((skillPath) => parseSkill(repoRoot, skillPath, { source: "index" }))
