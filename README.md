@@ -464,6 +464,8 @@ See [`docs/skill-versioning.md`](docs/skill-versioning.md) for the full versioni
 pnpm --dir tests test
 ```
 
+The dependency command needs Node.js and runs under the system Bash on macOS. It returns 1 for unresolved references and 2 for invalid usage. The JSON summary counts both mirrors. Named edges combine them.
+
 `skill-deps.sh`, `skill-pack-routing-audit.sh`, `skill-versions.sh`, and `skill-mirror-parity-audit.sh` scan `packs/`, including `packs/base`.
 
 Live agent behavior tests are opt-in because they invoke authenticated CLIs and may spend model budget:
