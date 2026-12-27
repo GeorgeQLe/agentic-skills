@@ -8881,3 +8881,7 @@ Seed the shared shipping contract into canonical `provision-agentic-config` bloc
 - [x] Canonical extracted `CLAUDE.md` and `AGENTS.md` blocks contain the shipping contract heading, pointer text, next-step routing, commit/push, clean tracked tree, and safety-exception rules.
 - [x] Active skill stubs can continue to reference `Follow the shared shipping contract convention in CLAUDE.md`.
 - [x] Package manifest output reflects the bumped provision skill metadata.
+
+## Portable audits (#113)
+
+- [x] Preserve the command formats while replacing platform-dependent scanning. Verify both routing mirrors and failure diagnostics.

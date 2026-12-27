@@ -18,12 +18,12 @@ require_line() {
   local label="$3"
 
   if ! grep -Fq "$pattern" "$file"; then
-    failures+=("$(realpath --relative-to "$REPO_ROOT" "$file"): missing $label")
+    failures+=("${file#"$REPO_ROOT"/}: missing $label")
   fi
 }
 
-require_line "$CODEX_FILE" "version: v0.14" "current Codex ship-end contract version"
-require_line "$CLAUDE_FILE" "version: v0.13" "current Claude ship-end contract version"
+require_line "$CODEX_FILE" "version: v0.17" "current Codex ship-end contract version"
+require_line "$CLAUDE_FILE" "version: v0.15" "current Claude ship-end contract version"
 
 for file in "$CODEX_FILE" "$CLAUDE_FILE"; do
   require_line "$file" "Prefer an owning workflow/domain route over execution-loop defaults." "owning-route precedence"

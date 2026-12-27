@@ -64,3 +64,9 @@ Make stable-versus-canary identity explicit and testable on every public catalog
 - Deviations from plan: pending
 - Tech debt / follow-ups: `sync` safety migration and workflow-family AFPS 2.0 migrations remain separately bounded follow-ups.
 - Ready for next phase: no
+
+## Portable audits (#113)
+
+- [x] Compare the dependency output and run CLI fixtures and the ship-end checks.
+
+Review completed on Linux. Two fixture tests and the routing audit passed. The dependency scan counted 415 files and 351 with dependencies. It reported 18 unresolved references across both mirrors.
