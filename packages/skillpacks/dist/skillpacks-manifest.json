@@ -5,7 +5,7 @@
     "version": "0.1.22-experimental.6",
     "release_lane": "canary"
   },
-  "source_fingerprint": "6b75388031d069c7d94626cbbdc0556b3ccce3740fb00a8873b7c1f451fe5f16",
+  "source_fingerprint": "4edea1d1e59f9987e614a85517c12ae52139df9e6fc86d2e35eaf857d07a90e0",
   "packs": [
     {
       "name": "agent-bridge",

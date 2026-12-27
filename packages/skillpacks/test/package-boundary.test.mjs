@@ -78,7 +78,8 @@ function stagedPackage({ lane = 'stable', writeLaneManifest = false } = {}) {
     writeFileSync(manifestPath, originalManifest);
   }
   const stdout = run('npm', ['pack', './build', '--dry-run', '--json', '--silent']);
-  const [packument] = JSON.parse(stdout);
+  // npm 12 keys results by package name. Older versions return an array.
+  const [packument] = Object.values(JSON.parse(stdout));
 
   assert.ok(packument, 'npm pack should return package metadata');
   const snapshot = {
