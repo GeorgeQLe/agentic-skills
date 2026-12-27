@@ -347,7 +347,12 @@ function buildSkills(skills, files) {
 
 function buildManifest() {
   const files = gitFiles(repoRoot);
-  const laneSkillPaths = activeSkillPaths(files).filter((skillPath) => {
+  const activePaths = activeSkillPaths(files);
+  const activePathSet = new Set(activePaths);
+  // Warm the index cache before the first per-skill read; otherwise the lane
+  // filter below spawns one `git cat-file` per skill.
+  prefetchIndex(repoRoot, activePaths);
+  const laneSkillPaths = activePaths.filter((skillPath) => {
     return releaseLaneAllowed(skillReleaseLaneFromIndex(repoRoot, skillPath), packageLane);
   });
   const laneSkillPathSet = new Set(laneSkillPaths);
@@ -371,7 +376,7 @@ function buildManifest() {
   // `git cat-file` spawn rather than one per file.
   prefetchIndex(repoRoot, unique([...manifestSources, ...archivePaths]));
 
-  const laneFiles = files.filter((file) => !activeSkillPaths(files).includes(file) || laneSkillPathSet.has(file));
+  const laneFiles = files.filter((file) => !activePathSet.has(file) || laneSkillPathSet.has(file));
   const skills = listSkills(repoRoot, laneFiles, MANIFEST_SOURCE);
   const packageJson = readPackageJson();
 

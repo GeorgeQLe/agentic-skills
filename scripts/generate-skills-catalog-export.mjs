@@ -10,6 +10,7 @@ import {
   gitFiles,
   listPacks,
   parseSkill,
+  prefetchIndex,
   readJson as readCatalogJson,
   readTextFromIndex
 } from "./catalog/index.mjs";
@@ -239,6 +240,9 @@ function main() {
     manifestRelativePath,
     packageJsonRelativePath
   ].sort();
+
+  // One `git cat-file --batch` for every source instead of one spawn per skill.
+  prefetchIndex(repoRoot, sourcePaths);
 
   const skills = skillPaths
     .map((skillPath) => parseSkill(repoRoot, skillPath, { source: "index" }))
